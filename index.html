@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stand La Ib«∏rica 3D - Profesional y Corregido</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #0d0d0d; font-family: sans-serif; }
+        #info {
+            position: absolute;
+            top: 15px;
+            width: 100%;
+            text-align: center;
+            color: rgba(255,255,255,0.8);
+            pointer-events: none;
+            font-size: 14px;
+            letter-spacing: 1px;
+            z-index: 10;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+    <div id="info">ARRASTRA PARA ROTAR | RUEDA PARA ZOOM</div>
+    <script>
+        // 1. Motor y Escena
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x111111);
+        scene.fog = new THREE.FogExp2(0x111111, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(9, 6, 11);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap; 
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2 - 0.01; 
+
+        // 2. Iluminaci«¸n
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xfff0e0, 1.2);
+        mainLight.position.set(5, 12, 8);
+        mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048;
+        mainLight.shadow.mapSize.height = 2048;
+        mainLight.shadow.bias = -0.001; 
+        
+        // CORRECCI«"N: Ampliar el rango de la c«≠mara ortogr«≠fica de sombras 
+        // para que no corte abruptamente la sombra del techo y la pared.
+        mainLight.shadow.camera.left = -10;
+        mainLight.shadow.camera.right = 10;
+        mainLight.shadow.camera.top = 10;
+        mainLight.shadow.camera.bottom = -10;
+
+        scene.add(mainLight);
+
+        const spotLight = new THREE.SpotLight(0xffffff, 1.5);
+        spotLight.position.set(0, 8, 0);
+        spotLight.angle = Math.PI / 6;
+        spotLight.penumbra = 0.5;
+        spotLight.castShadow = true;
+        scene.add(spotLight);
+
+        // 3. Materiales
+        const floorBaseMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 }); 
+        const platformMat = new THREE.MeshStandardMaterial({ color: 0x2b1c12, roughness: 0.6 }); 
+        const redBrandMat = new THREE.MeshStandardMaterial({ color: 0x8a0000, roughness: 0.3 }); 
+        const whiteGlossMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.1, metalness: 0.1 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xc5a059, roughness: 0.2, metalness: 0.8 });
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 });
+        const lightWoodMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 }); 
+        
+        const glassMat = new THREE.MeshPhysicalMaterial({ 
+            color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.5, clearcoat: 1.0 
+        });
+
+        // Texturas Generadas
+        function createLogoTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024; canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#8a0000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath(); ctx.ellipse(512, 256, 450, 180, 0, 0, 2 * Math.PI);
+            ctx.fillStyle = '#aa0000'; ctx.fill();
+            ctx.lineWidth = 15; ctx.strokeStyle = '#c5a059'; ctx.stroke();
+            ctx.font = 'italic bold 140px "Times New Roman", serif';
+            ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('La Ib«∏rica', 512, 230);
+            ctx.font = 'bold 35px sans-serif'; ctx.letterSpacing = "6px";
+            ctx.fillText('TRADICI«"N DESDE 1909', 512, 360);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createPosterTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512; canvas.height = 768; 
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#1c100b'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#c5a059';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(25, 25, canvas.width - 50, canvas.height - 50);
+
+            ctx.beginPath();
+            ctx.moveTo(100, 180); ctx.lineTo(412, 180);
+            ctx.moveTo(150, 600); ctx.lineTo(362, 600);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            
+            ctx.font = 'bold 50px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('CACAO PERUANO', 256, 260);
+
+            ctx.font = 'italic 45px "Times New Roman", serif';
+            ctx.fillStyle = '#c5a059';
+            ctx.fillText('Premium', 256, 330);
+
+            ctx.font = '30px sans-serif';
+            ctx.fillStyle = '#cccccc';
+            ctx.fillText('100% Org«≠nico', 256, 450);
+            ctx.fillText('Export Quality', 256, 510);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        const logoMat = new THREE.MeshStandardMaterial({ map: createLogoTexture(), roughness: 0.4 });
+        
+        // Material emisivo para simular caja de luz retroiluminada
+        const posterTex = createPosterTexture();
+        const posterMat = new THREE.MeshStandardMaterial({ 
+            map: posterTex,
+            emissive: 0xffffff,
+            emissiveMap: posterTex,
+            emissiveIntensity: 0.35,
+            roughness: 0.2 
+        });
+
+        // 4. ESTRUCTURA DEL STAND
+        const standGroup = new THREE.Group();
+        scene.add(standGroup);
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), floorBaseMat);
+        ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+        // Tarima extendida a 10 metros para igualar la pared
+        const platform = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 5), platformMat);
+        platform.position.set(0, 0.1, 0); platform.receiveShadow = true; standGroup.add(platform);
+
+        const platformEdge = new THREE.Mesh(new THREE.BoxGeometry(10.1, 0.05, 5.1), goldMat);
+        platformEdge.position.set(0, 0.1, 0); standGroup.add(platformEdge);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 3.8, 0.2), redBrandMat);
+        backWall.position.set(0, 2.1, -2.4); 
+        backWall.castShadow = true; backWall.receiveShadow = true;
+        standGroup.add(backWall);
+
+        const ceiling = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 1.5), blackMat);
+        ceiling.position.set(0, 4.1, -1.75); 
+        ceiling.castShadow = true;
+        standGroup.add(ceiling);
+
+        // P«∏rgolas ajustadas
+        for(let i=0; i<20; i++) {
+            let slat = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.8, 0.05), lightWoodMat);
+            slat.position.set(-4.7 + (i * 0.14), 2.1, -2.28); 
+            slat.castShadow = true;
+            standGroup.add(slat);
+        }
+
+        // Pared lateral desplazada al extremo (-4.9)
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.8, 3), whiteGlossMat);
+        sideWall.position.set(-4.9, 2.1, -1);
+        sideWall.castShadow = true; sideWall.receiveShadow = true;
+        standGroup.add(sideWall);
+
+        // Logo desplazado a la derecha
+        const signBoard = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), logoMat);
+        signBoard.position.set(1.5, 2.6, -2.29); 
+        standGroup.add(signBoard);
+
+        // CORRECCI«"N: P«¸ster convertido en Caja de Luz (Prevenci«¸n de Z-fighting y Clipping)
+        const posterGroup = new THREE.Group();
+        // Adelantado ligeramente en el eje X (-4.75 en vez de -4.79) para evitar chocar con la pared lateral
+        posterGroup.position.set(-4.75, 2.1, -1);
+        posterGroup.rotation.y = Math.PI / 2;
+        
+        // Marco m«≠s delgado (0.05) para que no perfore la pared trasera
+        const posterFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 3.1, 0.05), blackMat);
+        posterFrame.position.set(0, 0, -0.025); 
+        posterGroup.add(posterFrame);
+
+        // Plano separado del marco (0.01) para que sus texturas no colisionen
+        const posterPlane = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), posterMat);
+        posterPlane.position.set(0, 0, 0.01); 
+        posterGroup.add(posterPlane);
+        
+        // Luz que emite la caja hacia el stand
+        const posterGlow = new THREE.PointLight(0xffeacc, 0.6, 4);
+        posterGlow.position.set(0, 0, 0.5);
+        posterGroup.add(posterGlow);
+        
+        standGroup.add(posterGroup);
+
+        // Componentes intactos
+        const counter = new THREE.Group();
+        counter.position.set(0, 0.2, 1.8);
+        const counterBase = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.1, 0.9), whiteGlossMat);
+        counterBase.position.set(0, 0.55, 0); counterBase.castShadow = true; counter.add(counterBase);
+        const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.05, 1), platformMat);
+        counterTop.position.set(0, 1.125, 0); counter.add(counterTop);
+        const displayCase = new THREE.Mesh(new THREE.BoxGeometry(2, 0.4, 0.6), glassMat);
+        displayCase.position.set(0, 1.35, 0); counter.add(displayCase);
+        standGroup.add(counter);
+
+        const island = new THREE.Group();
+        island.position.set(2, 0.2, -0.5);
+        const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.6, 32), blackMat);
+        tier1.position.set(0, 0.3, 0); tier1.castShadow = true; island.add(tier1);
+        const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 32), redBrandMat);
+        tier2.position.set(0, 0.85, 0); tier2.castShadow = true; island.add(tier2);
+        for(let i=0; i<6; i++) {
+            let angle = (i / 6) * Math.PI * 2;
+            let product = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.3), goldMat);
+            product.position.set(Math.cos(angle)*0.6, 0.675, Math.sin(angle)*0.6);
+            product.rotation.y = -angle; product.castShadow = true; island.add(product);
+        }
+        standGroup.add(island);
+
+        const shelfGroup = new THREE.Group();
+        shelfGroup.position.set(-2, 0.2, -2.1);
+        for(let i=0; i<3; i++) {
+            let shelf = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 0.5), whiteGlossMat);
+            shelf.position.set(0, 1 + (i*0.8), 0); shelf.castShadow = true; shelfGroup.add(shelf);
+            for(let j=-0.8; j<=0.8; j+=0.5) {
+                let boxHeight = 0.25 + Math.random()*0.1;
+                let boxMat = Math.random() > 0.5 ? redBrandMat : blackMat;
+                let box = new THREE.Mesh(new THREE.BoxGeometry(0.3, boxHeight, 0.2), boxMat);
+                box.position.set(j, 1.05 + (boxHeight/2) + (i*0.8), 0); box.castShadow = true; shelfGroup.add(box);
+            }
+        }
+        standGroup.add(shelfGroup);
+
+        const meetingArea = new THREE.Group();
+        meetingArea.position.set(-2.5, 0.2, 0.5);
+        const table = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 32), glassMat);
+        table.position.set(0, 0.8, 0); meetingArea.add(table);
+        const tableBase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.3, 0.8, 16), blackMat);
+        tableBase.position.set(0, 0.4, 0); tableBase.castShadow = true; meetingArea.add(tableBase);
+        const chairPos = [[0, 0.9], [0, -0.9], [0.9, 0]];
+        chairPos.forEach(pos => {
+            let chair = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), redBrandMat);
+            chair.position.set(pos[0], 0.25, pos[1]); chair.lookAt(0, 0.25, 0); chair.castShadow = true; meetingArea.add(chair);
+        });
+        standGroup.add(meetingArea);
+
+        // 5. Animaci«¸n
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
